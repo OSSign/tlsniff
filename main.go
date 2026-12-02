@@ -3,6 +3,8 @@
 package main
 
 import (
+	"crypto/sha1"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
@@ -263,6 +265,14 @@ func PrintCert(cert *x509.Certificate, writer list.Writer, fullChain bool, first
 	writer.AppendItem(fmt.Sprintf("Is CA: %t", cert.IsCA))
 	writer.UnIndent()
 
+	sha1Sum := sha1.Sum(cert.Raw)
+	sha256Sum := sha256.Sum256(cert.Raw)
+	writer.AppendItem("Fingerprints")
+	writer.Indent()
+	writer.AppendItem("SHA1: " + FormatFingerprint(sha1Sum[:]))
+	writer.AppendItem("SHA256: " + FormatFingerprint(sha256Sum[:]))
+	writer.UnIndent()
+
 	writer.AppendItem("Validity")
 	writer.Indent()
 
@@ -489,6 +499,14 @@ func PrintNextIssuer(url string, writer list.Writer, fullChain bool) {
 	}
 
 	writer.UnIndent()
+}
+
+func FormatFingerprint(sum []byte) string {
+	parts := make([]string, len(sum))
+	for i, b := range sum {
+		parts[i] = fmt.Sprintf("%02X", b)
+	}
+	return strings.Join(parts, ":")
 }
 
 func IsTrusted(cert *x509.Certificate) error {
